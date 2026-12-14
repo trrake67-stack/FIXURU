@@ -1,0 +1,11 @@
+{
+  "name": "Fixuru — Bengaluru Civic Issue Reporting",
+  "description": "Report potholes, streetlights, drainage and garbage issues in Bengaluru, then follow each report from signal to solution.",
+  "requestFramePermissions": [
+    "geolocation",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

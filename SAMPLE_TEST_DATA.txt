@@ -1,0 +1,196 @@
+================================================================================
+FIXURU BENGALURU — FULL LIVE SAMPLE DATA & TEST CASE REFERENCE (20 TEST CASES)
+================================================================================
+All accounts, Worker Teams, votes, notifications, and 20 sample complaints below
+are seeded live in SQLite (alongside any real user-created complaints) so every test
+case and use case across all 369 Greater Bengaluru Authority (GBA) wards can be
+demonstrated immediately.
+
+KEY SYSTEM BEHAVIOURS COVERED:
+1. Phone-Only Login + Automatic Gmail OTP Dispatch (/signin)
+2. Automatic Nearest Department Worker Team Assignment at Registration
+   - Exact ward Worker Team match (0.0 km) OR nearest neighboring-ward Worker Team
+3. Read-Only Municipal Admin Oversight Console (/admin)
+   - Admin views live complaint status, timeline, photos, and assigned Worker Team
+   - Manual assignment / approval controls disabled (auto-routed end-to-end)
+4. 369-Ward Accountability Maps, Graphs, Metrics & Multi-View Explorer (/wards)
+   - Clicking ANY of the 369 wards opens Ward Accountability Index (0-100 + Grade),
+     7-Day Trend Graph, Pipeline & Category Graphs, Nearest Worker Teams, and Tickets
+   - Explore all 369 wards in 3 modes: Map & Ward Inspector, Citywide 369-Ward Graphs,
+     and All 369 Wards Heatmap Matrix
+
+--------------------------------------------------------------------------------
+1. DIRECT-LOGIN & SAMPLE USER ACCOUNTS (PHONE-ONLY SIGN IN + GMAIL OTP)
+--------------------------------------------------------------------------------
+Primary Direct-Login Accounts (Pre-registered — Sign In directly at /signin):
+- Citizen : Trisha       | Phone: 7204636282 (+91 72046 36282) | Gmail: trishakk21@gmail.com
+- Worker  : Trisha Field | Phone: 6364311717 (+91 63643 11717) | Gmail: trisha15adventurousgirl@gmail.com | Dept: GBA | Ward: 293 (Indiranagar)
+
+Additional Seeded Citizen Accounts:
+- Karthik Hegde          | Phone: +91 99001 48231 | Gmail: karthik.hegde.blr@gmail.com
+- Meera Nair             | Phone: +91 97412 63085 | Gmail: meera.nair.blr@gmail.com
+- Rohan Deshmukh         | Phone: +91 98451 70294 | Gmail: rohan.deshmukh.blr@gmail.com
+- Sneha Kulkarni         | Phone: +91 96112 34890 | Gmail: sneha.kulkarni.blr@gmail.com
+
+Additional Seeded Field Worker Accounts:
+- Deepak Gowda           | Phone: +91 98455 33920 | Gmail: deepak.bescom.field@gmail.com | Dept: BESCOM | Ward: 272 (Domluru)
+- Kavitha S              | Phone: +91 99801 19452 | Gmail: kavitha.bwssb.field@gmail.com | Dept: BWSSB  | Ward: 275 (Ashokanagar)
+- Suresh Babu            | Phone: +91 97390 88214 | Gmail: suresh.bswml.field@gmail.com  | Dept: BSWML  | Ward: 293 (Indiranagar)
+- Manoj Shetty           | Phone: +91 98860 54118 | Gmail: manoj.gba.ward266@gmail.com   | Dept: GBA    | Ward: 266 (Hombegowda Nagara)
+- Arjun Prasad           | Phone: +91 99450 61208 | Gmail: arjun.bescom.west@gmail.com   | Dept: BESCOM | Rajajinagar (West Corp)
+
+Read-Only Admin Access (/admin/signin -> /admin):
+- Municipal Admin        | Gmail: fixuru.otp@gmail.com | Access: Read-Only Oversight (views live complaints, timeline & assigned Worker Teams)
+
+--------------------------------------------------------------------------------
+2. SEEDED DEPARTMENT WORKER TEAMS (ALL 5 CORPORATIONS & ALL 4 DEPARTMENTS)
+--------------------------------------------------------------------------------
+- team-seed-gba-indiranagar    : GBA Worker Team · Ward 293 (Indiranagar)       [Trisha Field]
+- team-seed-gba-hoysala        : GBA Worker Team · Ward 46 (Hoysala Nagara)     [Trisha Field]
+- team-seed-gba-hombegowda     : GBA Worker Team · Ward 266 (Hombegowda)        [Manoj Shetty]
+- team-seed-gba-yelahanka      : GBA Worker Team · Ward 1 (Yelahanka North)     [Manoj Shetty]
+- team-seed-gba-whitefield     : GBA Worker Team · Ward 196 (Whitefield East)   [Trisha Field]
+- team-seed-bescom-domlur      : BESCOM Worker Team · Ward 272 (Domluru)        [Deepak Gowda]
+- team-seed-bescom-malleswaram : BESCOM Worker Team · Ward 281 (Malleswaram)    [Deepak Gowda]
+- team-seed-bescom-jayanagar   : BESCOM Worker Team · Ward 19 (Tilak Nagara)    [Deepak Gowda]
+- team-seed-bescom-west        : BESCOM Worker Team · Ward 1 (Rajajinagar West) [Arjun Prasad]
+- team-seed-bwssb-ashokanagar  : BWSSB Worker Team · Ward 275 (Ashokanagar)     [Kavitha S]
+- team-seed-bwssb-coxtown      : BWSSB Worker Team · Ward 161 (Cox Town)        [Kavitha S]
+- team-seed-bwssb-east         : BWSSB Worker Team · Ward 196 (Marathahalli)    [Kavitha S]
+- team-seed-bswml-indiranagar  : BSWML Worker Team · Ward 293 (Indiranagar)     [Suresh Babu]
+
+--------------------------------------------------------------------------------
+3. ALL 20 SEEDED COMPLAINT TEST CASES (AUTO-ROUTING, LIFECYCLE & WARD METRICS)
+--------------------------------------------------------------------------------
+
+[TC-01] Stage: team_assigned (0.0 km same-ward) | Ref: FXR-41001 | Potholes | GBA
+  Title       : Deep water-filled pothole near Indiranagar 100ft Rd
+  Citizen     : Trisha (trishakk21@gmail.com | +91 72046 36282)
+  Worker Team : GBA Worker Team · Ward 46 (Hoysala Nagara)
+  Use Case    : Automatic same-ward Worker Team assignment on registration + Gemini 96% match
+
+[TC-02] Stage: team_assigned (nearest adjacent ward) | Ref: FXR-41002 | Water Leak | BWSSB
+  Title       : Treated water pipeline leak near Koramangala BDA Complex
+  Citizen     : Karthik Hegde (+91 99001 48231)
+  Worker Team : Nearest BWSSB Worker Team (computed via Haversine distance in km)
+  Use Case    : Nearest neighboring-ward Worker Team auto-routing when ward has no in-ward BWSSB team
+
+[TC-03] Stage: team_assigned (nearest BSWML Worker Team) | Ref: FXR-35375 | Garbage | BSWML
+  Title       : Garbage dumped on street side at Michaelpalya
+  Citizen     : Meera Nair (+91 97412 63085)
+  Worker Team : BSWML Worker Team · Ward 293 (Indiranagar)
+  Use Case    : Immediate sanitation Worker Team routing at registration; ready in Worker queue
+
+[TC-04] Stage: team_assigned (0.0 km same-ward) | Ref: FXR-23702 | Streetlight | BESCOM
+  Title       : Streetlight out near Domlur park entrance
+  Citizen     : Trisha (+91 72046 36282)
+  Worker Team : BESCOM Worker Team · Ward 272 (Domluru)
+  Use Case    : BESCOM same-ward Worker Team dispatch ready for crew claim
+
+[TC-05] Stage: worker_assigned | Ref: FXR-41005 | Electric Pole | BESCOM
+  Title       : Open feeder pillar door on Malleswaram 8th Cross
+  Worker Team : BESCOM Worker Team · Ward 281 (Malleswaram) | Worker: Deepak Gowda
+  Use Case    : Individual worker claimed task from Worker Team queue
+
+[TC-06] Stage: worker_assigned | Ref: FXR-41006 | Potholes | GBA
+  Title       : Sunken trench patch along 12th Main Indiranagar
+  Worker Team : GBA Worker Team · Ward 293 (Indiranagar) | Worker: Trisha Field (+91 63643 11717)
+  Use Case    : Active task in Trisha Field's "My Active Tasks" tab ready for progress notes
+
+[TC-07] Stage: work_in_progress | Ref: FXR-41007 | Drainage | BWSSB
+  Title       : Blocked stormwater grate flooding Church Street kerb
+  Worker Team : BWSSB Worker Team · Ward 275 (Ashokanagar) | Worker: Kavitha S
+  Use Case    : On-site field progress log in Central Corporation
+
+[TC-08] Stage: work_in_progress | Ref: FXR-41008 | Potholes | GBA
+  Title       : Broken concrete slab at Whitefield ITPL Main Rd bus bay
+  Worker Team : GBA Worker Team · Ward 196 (Whitefield East) | Worker: Trisha Field
+  Use Case    : Ready for Trisha Field to upload completion photo proof & auto-resolve
+
+[TC-09] Stage: resolved (Today) | Ref: FXR-41009 | Potholes | GBA
+  Title       : Asphalt crater repaired on Hoysala Nagar 2nd Main
+  Worker Team : GBA Worker Team · Ward 46 (Hoysala Nagara) | Worker: Trisha Field
+  Votes       : Yes=1, No=0
+  Use Case    : Before/After completion proof logged by Worker Team -> Resolved for citizen vote
+
+[TC-10] Stage: resolved | Ref: FXR-41010 | Streetlight | BESCOM
+  Title       : LED luminaire driver replaced in Jayanagar 4th Block
+  Worker Team : BESCOM Worker Team · Ward 19 (Tilak Nagara) | Worker: Deepak Gowda
+  Votes       : Yes=2, No=0
+  Use Case    : BESCOM repair resolved & verified in South Corporation
+
+[TC-11] Stage: resolved (Today) | Ref: FXR-21904 | Drainage | BWSSB
+  Title       : Stormwater drain grate rebuilt in New Bayappanahalli
+  Worker Team : BWSSB Worker Team · Ward 161 (Cox Town) | Worker: Kavitha S
+  Votes       : Yes=4, No=0
+  Use Case    : High resident trust score + same-day resolution metric
+
+[TC-12] Stage: resolved | Ref: FXR-31880 | Garbage | BSWML
+  Title       : Black-spot cleared & twin bins installed on 12th Main
+  Worker Team : BSWML Worker Team · Ward 293 (Indiranagar) | Worker: Suresh Babu
+  Votes       : Yes=2, No=0
+  Use Case    : Cleanup comparison photos & Ward 293 Accountability metrics
+
+[TC-13] Reopened (work_in_progress via Citizen NO Vote) | Ref: FXR-29410 | Other | GBA
+  Title       : Fallen branch & broken kerb slab near Lalbagh East Gate
+  Worker Team : GBA Worker Team · Ward 266 (Hombegowda) | Worker: Manoj Shetty
+  Votes       : Yes=0, No=1
+  Use Case    : Citizen voted "Needs Work" -> reopened back to assigned Worker Team
+
+[TC-14] Bengaluru North Corp | Ref: FXR-41014 | Potholes | GBA
+  Title       : Expansion joint gap on Yelahanka NH-44 service road
+  Worker Team : GBA Worker Team · Ward 1 (Yelahanka North)
+  Use Case    : North Bengaluru 369-ward coverage + auto-assigned Worker Team
+
+[TC-15] Bengaluru East Corp | Ref: FXR-41015 | Water Leak | BWSSB
+  Title       : Burst air-release valve near Marathahalli Bridge
+  Worker Team : BWSSB Worker Team · Ward 196 (Marathahalli) | Worker: Kavitha S
+  Use Case    : East Bengaluru ORR water leak claimed by Worker Team member
+
+[TC-16] Bengaluru West Corp | Ref: FXR-41016 | Electric Pole | BESCOM
+  Title       : Leaning concrete street pole near Rajajinagar 1st Block
+  Worker Team : BESCOM Worker Team · Ward 1 (Rajajinagar West)
+  Use Case    : West Bengaluru BESCOM Worker Team coverage
+
+[TC-17] Text-Only Manual Address Lookup + Nearest Worker Team | Ref: FXR-41017 | Other | GBA
+  Title       : Missing pedestrian Zebra crossing paint outside HSR BDA park
+  Worker Team : Nearest GBA Worker Team (Hombegowda, ~6.8 km auto-routed)
+  Use Case    : No photo upload; manual address autocomplete + nearest Worker Team dispatch
+
+[TC-18] Central Corp Resolved & Verified | Ref: FXR-41018 | Potholes | GBA
+  Title       : Resurfaced sunken manhole & asphalt strip on Residency Rd
+  Worker Team : GBA Worker Team · Ward 266 (Hombegowda) | Worker: Manoj Shetty
+  Votes       : Yes=3, No=0
+  Use Case    : Multi-step field rework to verified closure in Central Corporation
+
+[TC-19] Citizen Reopened Electrical Case (Ward 19) | Ref: FXR-41019 | Electric Pole | BESCOM
+  Title       : Sparking feeder fuse box near Jayanagar 3rd Block park
+  Worker Team : BESCOM Worker Team · Ward 19 (Tilak Nagara) | Worker: Deepak Gowda
+  Votes       : Yes=1, No=1
+  Use Case    : Mixed citizen feedback lowers Ward 19 Accountability Index for comparative graphs
+
+[TC-20] High-Trust Central Ward Benchmark (Ward 275) | Ref: FXR-41020 | Garbage | BSWML
+  Title       : Overflowing commercial bin cleared on Brigade Road Cross
+  Worker Team : BSWML Worker Team · Ward 293 (Indiranagar) | Worker: Suresh Babu
+  Votes       : Yes=5, No=0
+  Use Case    : Drives multi-category graphs & 7-day trend comparison in Ward 275 (Ashokanagar)
+
+--------------------------------------------------------------------------------
+4. QUICK TEST WALKTHROUGHS
+--------------------------------------------------------------------------------
+A. Automatic Nearest Worker Team Assignment:
+   Sign in as Trisha (7204636282) -> /report -> Submit any issue anywhere in 369 wards.
+   On submit, Fixuru instantly matches the 369-ward polygon, selects the department
+   (GBA/BWSSB/BESCOM/BSWML), finds the nearest Worker Team (0.0 km same-ward or closest km),
+   sets status to "Worker Team Assigned", and records distance in the audit timeline.
+
+B. Read-Only Admin Oversight:
+   Sign in at /admin/signin -> /admin -> View all complaints, what is happening right now,
+   before/after photos, audit timeline, and which Worker Team & crew members are assigned.
+
+C. 369-Ward Accountability Index, Graphs & Matrix:
+   Visit /wards -> Switch between "Map & Ward Inspector", "Citywide 369-Ward Graphs", and
+   "All 369 Wards Matrix" -> Click ANY ward (e.g., Ward 275, Ward 46, Ward 293, Ward 19, or any
+   zero-complaint ward) to inspect its 0-100 Accountability Index, 4 pillar scores, 7-day
+   trend line, status & category graphs, nearest 4 department Worker Teams, and tickets.
+================================================================================

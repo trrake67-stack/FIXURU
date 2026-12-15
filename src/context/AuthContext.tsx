@@ -39,12 +39,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    setAuthToken(null);
     setUser(null);
     try {
       await api.signOut();
-    } catch {
-      // ignore network sign-out errors
+    } catch {} finally {
+      setAuthToken(null);
     }
   };
 

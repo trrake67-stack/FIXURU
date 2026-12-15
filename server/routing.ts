@@ -45,8 +45,8 @@ interface TeamRow {
   ward_no: string;
 }
 
-function getTeamMembersMap(): Map<string, WorkerTeamMember[]> {
-  const rows = db
+async function getTeamMembersMap(): Promise<Map<string, WorkerTeamMember[]>> {
+  const rows = await db
     .prepare(`
       SELECT tm.team_id, u.id, u.full_name, u.email, u.phone
       FROM team_members tm
@@ -63,18 +63,18 @@ function getTeamMembersMap(): Map<string, WorkerTeamMember[]> {
   return map;
 }
 
-export function findNearestDepartmentWorkerTeam(
+export async function findNearestDepartmentWorkerTeam(
   deptId: string,
   lat: number,
   lon: number,
   wardNo?: string | null,
-): NearestWorkerTeamMatch | null {
-  const allTeams = db.prepare('SELECT id, name, department_id, ward_no FROM teams').all() as unknown as TeamRow[];
+): Promise<NearestWorkerTeamMatch | null> {
+  const allTeams = await db.prepare('SELECT id, name, department_id, ward_no FROM teams').all() as unknown as TeamRow[];
   if (!allTeams.length) return null;
 
   const deptTeams = allTeams.filter((t) => t.department_id === deptId);
   const candidates = deptTeams.length > 0 ? deptTeams : allTeams;
-  const membersMap = getTeamMembersMap();
+  const membersMap = await getTeamMembersMap();
 
   const targetWard = wardNo ? String(wardNo).trim() : null;
   if (targetWard) {
@@ -118,15 +118,15 @@ export function findNearestDepartmentWorkerTeam(
   return best;
 }
 
-export function getNearestWorkerTeamsByDepartment(
+export async function getNearestWorkerTeamsByDepartment(
   lat: number,
   lon: number,
   wardNo?: string | null,
-): NearestWorkerTeamMatch[] {
+): Promise<NearestWorkerTeamMatch[]> {
   const depts = Object.keys(DEPARTMENT_NAMES);
   const out: NearestWorkerTeamMatch[] = [];
   for (const d of depts) {
-    const match = findNearestDepartmentWorkerTeam(d, lat, lon, wardNo);
+    const match = await findNearestDepartmentWorkerTeam(d, lat, lon, wardNo);
     if (match) out.push(match);
   }
   return out;
@@ -140,10 +140,10 @@ function gradeFromScore(score: number): 'A+' | 'A' | 'B' | 'C' | 'D' {
   return 'D';
 }
 
-export function computeWardAccountabilitySummaries(queryFilter = '') {
+export async function computeWardAccountabilitySummaries(queryFilter = '') {
   const q = queryFilter.trim().toLowerCase();
   const wards = getIndexedWards();
-  const complaints = db
+  const complaints = await db
     .prepare('SELECT ward_no, department_id, status, yes_votes, no_votes, created_at, resolved_at FROM complaints')
     .all() as Array<{
       ward_no: string | null;
@@ -155,7 +155,7 @@ export function computeWardAccountabilitySummaries(queryFilter = '') {
       resolved_at: string | null;
     }>;
 
-  const teams = db.prepare('SELECT id, name, department_id, ward_no FROM teams').all() as unknown as TeamRow[];
+  const teams = await db.prepare('SELECT id, name, department_id, ward_no FROM teams').all() as unknown as TeamRow[];
   const teamLocations = teams.map((t) => {
     const meta = getWardByNo(t.ward_no);
     return {
@@ -401,16 +401,16 @@ export function computeWardAccountabilitySummaries(queryFilter = '') {
   };
 }
 
-export function computeWardAnalytics(
+export async function computeWardAnalytics(
   wardNo: string,
-  hydrateComplaintFn: (row: Record<string, unknown>, viewerId?: string) => unknown,
+  hydrateComplaintFn: (row: Record<string, unknown>, viewerId?: string) => Promise<unknown>,
   viewerId?: string,
 ) {
-  const { wards } = computeWardAccountabilitySummaries('');
+  const { wards } = await computeWardAccountabilitySummaries('');
   const ward = wards.find((w) => w.ward_no === String(wardNo).trim());
   if (!ward) return null;
 
-  const rawRows = db
+  const rawRows = await db
     .prepare('SELECT * FROM complaints WHERE ward_no = ? ORDER BY created_at DESC')
     .all(ward.ward_no) as Record<string, unknown>[];
 
@@ -489,7 +489,7 @@ export function computeWardAnalytics(
     }
   }
 
-  const nearestWorkerTeams = getNearestWorkerTeamsByDepartment(ward.centroid_lat, ward.centroid_lon, ward.ward_no);
+  const nearestWorkerTeams = await getNearestWorkerTeamsByDepartment(ward.centroid_lat, ward.centroid_lon, ward.ward_no);
 
   return {
     ward,
@@ -500,6 +500,6 @@ export function computeWardAnalytics(
     departmentBreakdown: Array.from(deptMap.values()),
     trend7d,
     nearestWorkerTeams,
-    complaints: rawRows.map((r) => hydrateComplaintFn(r, viewerId)),
+    complaints: await Promise.all(rawRows.map((r) => hydrateComplaintFn(r, viewerId))),
   };
 }

@@ -257,15 +257,6 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  adminStatus: () =>
-    request<{ bootstrapped: boolean; adminEmailHint: string }>('/api/auth/admin-status'),
-
-  adminBootstrap: (payload: { fullName: string; email: string; password: string }) =>
-    request<{ token: string; profile: UserProfile }>('/api/auth/admin-bootstrap', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-
   adminLogin: (payload: { email: string; password: string }) =>
     request<{ token: string; profile: UserProfile }>('/api/auth/admin-login', {
       method: 'POST',

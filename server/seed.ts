@@ -7,7 +7,7 @@ function hoursAgo(h: number): string {
   return new Date(Date.now() - h * 3600 * 1000).toISOString();
 }
 
-export function ensureComprehensiveSampleData() {
+export async function ensureComprehensiveSampleData() {
   const nowIso = new Date().toISOString();
 
   // Always ensure direct-login primary Citizen & Worker accounts exist with phone numbers
@@ -35,25 +35,25 @@ export function ensureComprehensiveSampleData() {
   ];
 
   for (const u of directUsers) {
-    const existing = db.prepare('SELECT id, phone FROM users WHERE email = ?').get(u.email) as
+    const existing = await db.prepare('SELECT id, phone FROM users WHERE email = ?').get(u.email) as
       | { id: string; phone: string | null }
       | undefined;
     if (!existing) {
-      db.prepare(`
+      await db.prepare(`
         INSERT INTO users (id, role, full_name, email, phone, department_id, ward_no, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(u.id, u.role, u.full_name, u.email, u.phone, u.department_id, u.ward_no, u.created_at);
     } else if (!existing.phone) {
-      db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(u.phone, existing.id);
+      await db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(u.phone, existing.id);
     }
   }
 
   // Upgrade any legacy team name to explicitly say Worker Team
-  db.prepare("UPDATE teams SET name = REPLACE(name, 'Field Team', 'Worker Team') WHERE name LIKE '%Field Team%'").run();
-  db.prepare("UPDATE teams SET name = REPLACE(name, 'Clean Crew', 'Worker Team') WHERE name LIKE '%Clean Crew%'").run();
-  db.prepare("UPDATE teams SET name = 'GBA Worker Team · Ward 293 (Indiranagar)' WHERE id = 'team-gba-293-direct'").run();
-  db.prepare("UPDATE teams SET name = name || ' Worker Team' WHERE name NOT LIKE '%Worker Team%'").run();
-  db.prepare(`
+  await db.prepare("UPDATE teams SET name = REPLACE(name, 'Field Team', 'Worker Team') WHERE name LIKE '%Field Team%'").run();
+  await db.prepare("UPDATE teams SET name = REPLACE(name, 'Clean Crew', 'Worker Team') WHERE name LIKE '%Clean Crew%'").run();
+  await db.prepare("UPDATE teams SET name = 'GBA Worker Team · Ward 293 (Indiranagar)' WHERE id = 'team-gba-293-direct'").run();
+  await db.prepare("UPDATE teams SET name = name || ' Worker Team' WHERE name NOT LIKE '%Worker Team%'").run();
+  await db.prepare(`
     UPDATE complaints
     SET assigned_team_name = COALESCE(
       (SELECT name FROM teams WHERE teams.id = complaints.assigned_team_id),
@@ -63,7 +63,7 @@ export function ensureComprehensiveSampleData() {
   `).run();
 
   // Skip v3 sample migration if already applied
-  if (db.prepare('SELECT value FROM meta_flags WHERE key = ?').get('sample_seed_v3')) {
+  if (await db.prepare('SELECT value FROM meta_flags WHERE key = ?').get('sample_seed_v3')) {
     return;
   }
 
@@ -86,13 +86,13 @@ export function ensureComprehensiveSampleData() {
   const wHsrLayout = lookupWardByCoords(12.9116, 77.6389);
   const wResidency = lookupWardByCoords(12.9675, 77.6041);
 
-  const citizenTrishaRow = db.prepare('SELECT id, full_name, email, phone FROM users WHERE email = ?').get('trishakk21@gmail.com') as {
+  const citizenTrishaRow = await db.prepare('SELECT id, full_name, email, phone FROM users WHERE email = ?').get('trishakk21@gmail.com') as {
     id: string;
     full_name: string;
     email: string;
     phone: string;
   };
-  const workerTrishaRow = db.prepare('SELECT id, full_name, email, phone FROM users WHERE email = ?').get('trisha15adventurousgirl@gmail.com') as {
+  const workerTrishaRow = await db.prepare('SELECT id, full_name, email, phone FROM users WHERE email = ?').get('trisha15adventurousgirl@gmail.com') as {
     id: string;
     full_name: string;
     email: string;
@@ -113,20 +113,20 @@ export function ensureComprehensiveSampleData() {
   ];
 
   const insertUser = db.prepare(`
-    INSERT OR IGNORE INTO users (id, role, full_name, email, phone, department_id, ward_no, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users (id, role, full_name, email, phone, department_id, ward_no, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
   `);
   for (const u of sampleUsers) {
-    insertUser.run(u.id, u.role, u.full_name, u.email, u.phone, u.dept, u.ward, hoursAgo(200));
+    await insertUser.run(u.id, u.role, u.full_name, u.email, u.phone, u.dept, u.ward, hoursAgo(200));
   }
 
   // Cleanly refresh seeded sample teams & sample complaints while preserving real user records (like FXR-85646)
-  db.prepare("DELETE FROM complaint_history WHERE complaint_id LIKE 'cmp-tc-%'").run();
-  db.prepare("DELETE FROM complaint_votes WHERE complaint_id LIKE 'cmp-tc-%'").run();
-  db.prepare("DELETE FROM complaints WHERE id LIKE 'cmp-tc-%'").run();
-  db.prepare("DELETE FROM notifications WHERE id LIKE 'ntf-seed-%'").run();
-  db.prepare("DELETE FROM team_members WHERE team_id LIKE 'team-seed-%'").run();
-  db.prepare("DELETE FROM teams WHERE id LIKE 'team-seed-%'").run();
+  await db.prepare("DELETE FROM complaint_history WHERE complaint_id LIKE 'cmp-tc-%'").run();
+  await db.prepare("DELETE FROM complaint_votes WHERE complaint_id LIKE 'cmp-tc-%'").run();
+  await db.prepare("DELETE FROM complaints WHERE id LIKE 'cmp-tc-%'").run();
+  await db.prepare("DELETE FROM notifications WHERE id LIKE 'ntf-seed-%'").run();
+  await db.prepare("DELETE FROM team_members WHERE team_id LIKE 'team-seed-%'").run();
+  await db.prepare("DELETE FROM teams WHERE id LIKE 'team-seed-%'").run();
 
   // 13 Multi-Corporation Department Worker Teams across GBA, BESCOM, BWSSB, BSWML
   const teams = [
@@ -145,31 +145,31 @@ export function ensureComprehensiveSampleData() {
     { id: 'team-seed-bswml-indiranagar', name: `BSWML Worker Team · Ward ${wHal2nd?.ward_no || '293'} (Indiranagar)`, dept: 'BSWML', ward: wHal2nd?.ward_no || '293', members: ['usr-wrk-suresh'] },
   ];
 
-  const insertTeam = db.prepare('INSERT OR REPLACE INTO teams (id, name, department_id, ward_no, created_at) VALUES (?, ?, ?, ?, ?)');
-  const insertMember = db.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id) VALUES (?, ?)');
+  const insertTeam = db.prepare('INSERT INTO teams (id, name, department_id, ward_no, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING');
+  const insertMember = db.prepare('INSERT INTO team_members (team_id, user_id) VALUES (?, ?) ON CONFLICT DO NOTHING');
   for (const t of teams) {
-    insertTeam.run(t.id, t.name, t.dept, t.ward, hoursAgo(190));
+    await insertTeam.run(t.id, t.name, t.dept, t.ward, hoursAgo(190));
     for (const m of t.members) {
-      insertMember.run(t.id, m);
+      await insertMember.run(t.id, m);
     }
   }
 
   // Also ensure any existing user-filed complaints without an assigned Worker Team get auto-routed cleanly
-  const unassignedReal = db
+  const unassignedReal = await db
     .prepare("SELECT id, department_id, latitude, longitude, ward_no, status FROM complaints WHERE assigned_team_id IS NULL AND id NOT LIKE 'cmp-tc-%'")
     .all() as Array<{ id: string; department_id: string | null; latitude: number; longitude: number; ward_no: string | null; status: string }>;
   for (const rc of unassignedReal) {
-    const match = findNearestDepartmentWorkerTeam(rc.department_id || 'GBA', rc.latitude, rc.longitude, rc.ward_no);
+    const match = await findNearestDepartmentWorkerTeam(rc.department_id || 'GBA', rc.latitude, rc.longitude, rc.ward_no);
     if (match) {
       const nextStatus = ['registered', 'ward_identified', 'department_identified'].includes(rc.status) ? 'team_assigned' : rc.status;
-      db.prepare('UPDATE complaints SET assigned_team_id = ?, assigned_team_name = ?, status = ? WHERE id = ?').run(
+      await db.prepare('UPDATE complaints SET assigned_team_id = ?, assigned_team_name = ?, status = ? WHERE id = ?').run(
         match.teamId,
         match.teamName,
         nextStatus,
         rc.id,
       );
       const distLabel = match.isSameWard ? '0.0 km (same ward)' : `${match.distanceKm.toFixed(1)} km from complaint pin`;
-      db.prepare(`
+      await db.prepare(`
         INSERT INTO complaint_history (id, complaint_id, actor_name, actor_role, status, note, photo_data_url, created_at)
         VALUES (?, ?, 'Fixuru Routing Engine', 'system', 'team_assigned', ?, NULL, ?)
       `).run(
@@ -224,9 +224,9 @@ export function ensureComprehensiveSampleData() {
   const IMG_GARBAGE = '/src/assets/images/sample_garbage_cleanup_1797252544452.jpg';
 
   // Compute nearest Worker Team matches for adjacent-ward auto-routing demonstrations
-  const nearBwssbKora = findNearestDepartmentWorkerTeam('BWSSB', 12.9304, 77.6285, wKoramangala?.ward_no);
-  const nearBswmlMich = findNearestDepartmentWorkerTeam('BSWML', 12.9728, 77.6481, wMichaelpalya?.ward_no);
-  const nearGbaHsr = findNearestDepartmentWorkerTeam('GBA', 12.9116, 77.6389, wHsrLayout?.ward_no);
+  const nearBwssbKora = await findNearestDepartmentWorkerTeam('BWSSB', 12.9304, 77.6285, wKoramangala?.ward_no);
+  const nearBswmlMich = await findNearestDepartmentWorkerTeam('BSWML', 12.9728, 77.6481, wMichaelpalya?.ward_no);
+  const nearGbaHsr = await findNearestDepartmentWorkerTeam('GBA', 12.9116, 77.6389, wHsrLayout?.ward_no);
 
   const cases: SeedComplaint[] = [
     // TC-01: Immediate Auto-Assignment on Registration -> Same-Ward Worker Team (0.0 km)
@@ -976,7 +976,7 @@ export function ensureComprehensiveSampleData() {
   ];
 
   const insertComplaint = db.prepare(`
-    INSERT OR REPLACE INTO complaints (
+    INSERT INTO complaints (
       id, reference, citizen_id, citizen_name, citizen_email, citizen_phone,
       category, title, description, address, latitude, longitude,
       ward_no, ward_name, status, department_id, department_name,
@@ -984,7 +984,7 @@ export function ensureComprehensiveSampleData() {
       photo_data_url, completion_photo_url, completion_note,
       classification_reason, classification_confidence,
       yes_votes, no_votes, created_at, updated_at, resolved_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
   `);
 
   const insertHistory = db.prepare(`
@@ -993,7 +993,7 @@ export function ensureComprehensiveSampleData() {
   `);
 
   for (const c of cases) {
-    insertComplaint.run(
+    await insertComplaint.run(
       c.id,
       c.ref,
       c.cit.id,
@@ -1027,8 +1027,8 @@ export function ensureComprehensiveSampleData() {
       c.resolvedH !== null ? hoursAgo(c.resolvedH) : null,
     );
 
-    c.history.forEach((h, idx) => {
-      insertHistory.run(
+    for (const [idx, h] of c.history.entries()) {
+      await insertHistory.run(
         `hist-${c.id}-${idx + 1}`,
         c.id,
         h.actor,
@@ -1038,41 +1038,41 @@ export function ensureComprehensiveSampleData() {
         h.photo,
         hoursAgo(h.hAgo),
       );
-    });
+    }
   }
 
   // Seed matching citizen verification votes
-  const insertVote = db.prepare('INSERT OR REPLACE INTO complaint_votes (complaint_id, user_id, vote, created_at) VALUES (?, ?, ?, ?)');
-  insertVote.run('cmp-tc-09', citizenTrishaRow.id, 'yes', hoursAgo(2.8));
-  insertVote.run('cmp-tc-10', 'usr-cit-karthik', 'yes', hoursAgo(3.8));
-  insertVote.run('cmp-tc-10', 'usr-cit-meera', 'yes', hoursAgo(3.5));
-  insertVote.run('cmp-tc-11', citizenTrishaRow.id, 'yes', hoursAgo(1.2));
-  insertVote.run('cmp-tc-11', 'usr-cit-karthik', 'yes', hoursAgo(1.1));
-  insertVote.run('cmp-tc-11', 'usr-cit-meera', 'yes', hoursAgo(1.0));
-  insertVote.run('cmp-tc-11', 'usr-cit-rohan', 'yes', hoursAgo(0.9));
-  insertVote.run('cmp-tc-12', citizenTrishaRow.id, 'yes', hoursAgo(20));
-  insertVote.run('cmp-tc-12', 'usr-cit-sneha', 'yes', hoursAgo(19));
-  insertVote.run('cmp-tc-13', 'usr-cit-karthik', 'no', hoursAgo(5));
-  insertVote.run('cmp-tc-18', 'usr-cit-meera', 'yes', hoursAgo(12));
-  insertVote.run('cmp-tc-18', 'usr-cit-rohan', 'yes', hoursAgo(11));
-  insertVote.run('cmp-tc-18', 'usr-cit-sneha', 'yes', hoursAgo(10));
-  insertVote.run('cmp-tc-19', 'usr-cit-sneha', 'no', hoursAgo(26));
-  insertVote.run('cmp-tc-19', 'usr-cit-rohan', 'yes', hoursAgo(44));
-  insertVote.run('cmp-tc-20', citizenTrishaRow.id, 'yes', hoursAgo(30));
-  insertVote.run('cmp-tc-20', 'usr-cit-meera', 'yes', hoursAgo(29));
-  insertVote.run('cmp-tc-20', 'usr-cit-karthik', 'yes', hoursAgo(28));
-  insertVote.run('cmp-tc-20', 'usr-cit-rohan', 'yes', hoursAgo(27));
-  insertVote.run('cmp-tc-20', 'usr-cit-sneha', 'yes', hoursAgo(26));
+  const insertVote = db.prepare('INSERT INTO complaint_votes (complaint_id, user_id, vote, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING');
+  await insertVote.run('cmp-tc-09', citizenTrishaRow.id, 'yes', hoursAgo(2.8));
+  await insertVote.run('cmp-tc-10', 'usr-cit-karthik', 'yes', hoursAgo(3.8));
+  await insertVote.run('cmp-tc-10', 'usr-cit-meera', 'yes', hoursAgo(3.5));
+  await insertVote.run('cmp-tc-11', citizenTrishaRow.id, 'yes', hoursAgo(1.2));
+  await insertVote.run('cmp-tc-11', 'usr-cit-karthik', 'yes', hoursAgo(1.1));
+  await insertVote.run('cmp-tc-11', 'usr-cit-meera', 'yes', hoursAgo(1.0));
+  await insertVote.run('cmp-tc-11', 'usr-cit-rohan', 'yes', hoursAgo(0.9));
+  await insertVote.run('cmp-tc-12', citizenTrishaRow.id, 'yes', hoursAgo(20));
+  await insertVote.run('cmp-tc-12', 'usr-cit-sneha', 'yes', hoursAgo(19));
+  await insertVote.run('cmp-tc-13', 'usr-cit-karthik', 'no', hoursAgo(5));
+  await insertVote.run('cmp-tc-18', 'usr-cit-meera', 'yes', hoursAgo(12));
+  await insertVote.run('cmp-tc-18', 'usr-cit-rohan', 'yes', hoursAgo(11));
+  await insertVote.run('cmp-tc-18', 'usr-cit-sneha', 'yes', hoursAgo(10));
+  await insertVote.run('cmp-tc-19', 'usr-cit-sneha', 'no', hoursAgo(26));
+  await insertVote.run('cmp-tc-19', 'usr-cit-rohan', 'yes', hoursAgo(44));
+  await insertVote.run('cmp-tc-20', citizenTrishaRow.id, 'yes', hoursAgo(30));
+  await insertVote.run('cmp-tc-20', 'usr-cit-meera', 'yes', hoursAgo(29));
+  await insertVote.run('cmp-tc-20', 'usr-cit-karthik', 'yes', hoursAgo(28));
+  await insertVote.run('cmp-tc-20', 'usr-cit-rohan', 'yes', hoursAgo(27));
+  await insertVote.run('cmp-tc-20', 'usr-cit-sneha', 'yes', hoursAgo(26));
 
   // Seed live unread notifications for primary Citizen & Field Worker
   const insertNotif = db.prepare(`
-    INSERT OR REPLACE INTO notifications (id, user_id, complaint_id, title, body, read_at, created_at)
-    VALUES (?, ?, ?, ?, ?, NULL, ?)
+    INSERT INTO notifications (id, user_id, complaint_id, title, body, read_at, created_at)
+    VALUES (?, ?, ?, ?, ?, NULL, ?) ON CONFLICT DO NOTHING
   `);
-  insertNotif.run('ntf-seed-1', citizenTrishaRow.id, 'cmp-tc-09', 'Work completed · FXR-41009', 'GBA Worker Team uploaded repair photos for Hoysala Nagar 2nd Main. Verify if fixed on site.', hoursAgo(3));
-  insertNotif.run('ntf-seed-2', citizenTrishaRow.id, 'cmp-tc-04', 'Worker Team assigned · FXR-23702', 'BESCOM Worker Team · Ward 272 (Domluru) auto-assigned to your Domlur report.', hoursAgo(13));
-  insertNotif.run('ntf-seed-3', workerTrishaRow.id, 'cmp-tc-06', 'Active task · FXR-41006', 'Sunken trench patch along 12th Main Indiranagar awaits field note / completion photo.', hoursAgo(17));
-  insertNotif.run('ntf-seed-4', workerTrishaRow.id, 'cmp-tc-08', 'Work in progress · FXR-41008', 'Upload after-repair photo evidence for Whitefield ITPL Main Rd bus bay.', hoursAgo(6));
+  await insertNotif.run('ntf-seed-1', citizenTrishaRow.id, 'cmp-tc-09', 'Work completed · FXR-41009', 'GBA Worker Team uploaded repair photos for Hoysala Nagar 2nd Main. Verify if fixed on site.', hoursAgo(3));
+  await insertNotif.run('ntf-seed-2', citizenTrishaRow.id, 'cmp-tc-04', 'Worker Team assigned · FXR-23702', 'BESCOM Worker Team · Ward 272 (Domluru) auto-assigned to your Domlur report.', hoursAgo(13));
+  await insertNotif.run('ntf-seed-3', workerTrishaRow.id, 'cmp-tc-06', 'Active task · FXR-41006', 'Sunken trench patch along 12th Main Indiranagar awaits field note / completion photo.', hoursAgo(17));
+  await insertNotif.run('ntf-seed-4', workerTrishaRow.id, 'cmp-tc-08', 'Work in progress · FXR-41008', 'Upload after-repair photo evidence for Whitefield ITPL Main Rd bus bay.', hoursAgo(6));
 
-  db.prepare("INSERT OR REPLACE INTO meta_flags (key, value) VALUES ('sample_seed_v3', ?)").run(nowIso);
+  await db.prepare("INSERT INTO meta_flags (key, value) VALUES ('sample_seed_v3', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value").run(nowIso);
 }

@@ -3,18 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Lock, Mail, Shield } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { api } from '../lib/api.ts';
-import { Alert, Card, Field, Page, PageTitle, Spinner } from '../components/app/ui.tsx';
+import { Alert, Card, Field, Page, PageTitle } from '../components/app/ui.tsx';
 
 export function AdminSignIn() {
   const { user, signIn } = useAuth();
   const navigate = useNavigate();
 
-  const [checking, setChecking] = useState(true);
-  const [bootstrapped, setBootstrapped] = useState(true);
-  const [adminHint, setAdminHint] = useState('fixuru.otp@gmail.com');
-
-  const [fullName, setFullName] = useState('Municipal Administrator');
-  const [email, setEmail] = useState('fixuru.otp@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errMsg, setErrMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,30 +20,12 @@ export function AdminSignIn() {
     }
   }, [user, navigate]);
 
-  useEffect(() => {
-    api
-      .adminStatus()
-      .then((res) => {
-        setBootstrapped(res.bootstrapped);
-        setAdminHint(res.adminEmailHint);
-        setEmail(res.adminEmailHint);
-      })
-      .catch(() => {})
-      .finally(() => setChecking(false));
-  }, []);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrMsg('');
     setBusy(true);
     try {
-      const res = bootstrapped
-        ? await api.adminLogin({ email: email.trim().toLowerCase(), password })
-        : await api.adminBootstrap({
-            fullName: fullName.trim(),
-            email: email.trim().toLowerCase(),
-            password,
-          });
+      const res = await api.adminLogin({ email: email.trim().toLowerCase(), password });
       signIn(res.token, res.profile);
       navigate('/admin', { replace: true });
     } catch (err) {
@@ -58,24 +35,12 @@ export function AdminSignIn() {
     }
   };
 
-  if (checking) {
-    return (
-      <Page>
-        <Spinner label="Checking administrator configuration..." />
-      </Page>
-    );
-  }
-
   return (
     <Page>
       <PageTitle
         eyebrow="Municipal Command Access"
-        title={bootstrapped ? 'Admin Sign In' : 'First-Run Admin Setup'}
-        subtitle={
-          bootstrapped
-            ? 'Restricted command access for Bengaluru ward routing, evidence review, and crew dispatch.'
-            : `Set the initial administrator password for ${adminHint}.`
-        }
+        title="Admin Sign In"
+        subtitle="Restricted command access for Bengaluru ward routing, evidence review, and crew dispatch."
         action={
           <Link to="/signin" className="btn-outline">
             ← Citizen / Worker OTP
@@ -92,19 +57,7 @@ export function AdminSignIn() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {!bootstrapped && (
-              <Field label="Administrator Full Name">
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-white border border-ink/15 text-sm"
-                />
-              </Field>
-            )}
-
-            <Field label="Administrator Gmail">
+            <Field label="Administrator Email">
               <div className="relative">
                 <Mail className="w-4 h-4 text-muted absolute left-3.5 top-3.5" />
                 <input
@@ -112,13 +65,13 @@ export function AdminSignIn() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={adminHint}
+                  autoComplete="username"
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-ink/15 text-sm"
                 />
               </div>
             </Field>
 
-            <Field label={bootstrapped ? 'Admin Password' : 'Create Admin Password'}>
+            <Field label="Admin Password">
               <div className="relative">
                 <Lock className="w-4 h-4 text-muted absolute left-3.5 top-3.5" />
                 <input
@@ -127,6 +80,7 @@ export function AdminSignIn() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter admin password"
+                  autoComplete="current-password"
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-ink/15 text-sm"
                 />
               </div>
@@ -134,11 +88,7 @@ export function AdminSignIn() {
 
             <button type="submit" disabled={busy} className="btn-dark w-full mt-2">
               <Shield className="w-4 h-4 text-signal" />
-              {busy
-                ? 'Authenticating...'
-                : bootstrapped
-                  ? 'Open Admin Console'
-                  : 'Complete Setup & Open Console'}
+              {busy ? 'Authenticating...' : 'Open Admin Console'}
             </button>
           </form>
         </Card>

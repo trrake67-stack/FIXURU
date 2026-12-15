@@ -1,5 +1,4 @@
 import fs from 'fs';
-import path from 'path';
 
 export interface WardFeature {
   type: 'Feature';
@@ -91,8 +90,12 @@ function pointInRing(lon: number, lat: number, ring: number[][]): boolean {
 
 export function getWardsGeoJsonRaw(): string {
   if (cachedGeoJsonRaw) return cachedGeoJsonRaw;
-  const filePath = path.resolve(process.cwd(), 'data', 'bengaluru_wards.geojson');
-  if (!fs.existsSync(filePath)) {
+  const filePath = [
+    new URL('../data/bengaluru_wards.geojson', import.meta.url),
+    new URL('../../data/bengaluru_wards.geojson', import.meta.url),
+    new URL('./data/bengaluru_wards.geojson', import.meta.url),
+  ].find((candidate) => fs.existsSync(candidate));
+  if (!filePath) {
     cachedGeoJsonRaw = JSON.stringify({ type: 'FeatureCollection', name: 'BBMP', features: [] });
     return cachedGeoJsonRaw;
   }
